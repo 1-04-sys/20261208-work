@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#FFF6EC" />
+<title>마음챙김 · 오늘의 기분</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     설정: Apps Script 웹앱 배포 후 받은 URL을 아래 script 태그의
+     SCRIPT_URL 에 붙여 넣으세요. (README.md 참고)
+     ============================================================ */
+  :root {
+    --bg: #FFF6EC;
+    --bg-2: #FDEBDD;
+    --card: #FFFFFF;
+    --ink: #4A3B32;
+    --ink-soft: #8A776A;
+    --line: #F1DFD0;
+    --accent: #F2895B;
+    --accent-dark: #D9693A;
+    --accent-soft: #FFE3D3;
+    --ok: #6BB38A;
+    --err: #D9534F;
+    --radius: 22px;
+    --shadow: 0 10px 30px rgba(171, 110, 70, 0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 10% 0%, #FFE6D2 0, transparent 40%),
+      radial-gradient(circle at 100% 30%, #FFF0C9 0, transparent 35%),
+      radial-gradient(circle at 0% 100%, #E7F3E6 0, transparent 40%),
+      var(--bg);
+    min-height: 100vh;
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .sun {
+    width: 74px; height: 74px; margin: 0 auto 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFE08A, #FFB86B);
+    display: grid; place-items: center; font-size: 38px;
+    box-shadow: 0 0 0 10px rgba(255, 200, 120, 0.25);
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float { 50% { transform: translateY(-6px); } }
+  h1 { font-family: "Jua", sans-serif; font-weight: 400; font-size: 32px; margin: 6px 0 4px; letter-spacing: -0.5px; }
+  .sub { color: var(--ink-soft); margin: 0; }
+  .today { display: inline-block; margin-top: 10px; padding: 4px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 15px; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px 20px;
+    margin-bottom: 18px;
+    border: 1px solid var(--line);
+  }
+  .card h2 {
+    font-family: "Jua", sans-serif; font-weight: 400;
+    font-size: 21px; margin: 0 0 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .step {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: inline-grid; place-items: center; font-size: 15px;
+  }
+  .label { font-size: 15px; color: var(--ink-soft); margin: 0 0 8px; }
+  .row { margin-bottom: 16px; }
+  .row:last-child { margin-bottom: 0; }
+
+  /* 학년·반 버튼 */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-width: 56px; min-height: 48px; padding: 0 14px;
+    border-radius: 14px; border: 2px solid var(--line);
+    background: #FFFBF7; color: var(--ink);
+    font-family: inherit; font-size: 17px; cursor: pointer;
+    transition: transform .1s, background .15s, border-color .15s;
+  }
+  .chip:hover { border-color: #F4C2A6; }
+  .chip:active { transform: scale(0.96); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .two { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+  select, input[type="text"], textarea {
+    width: 100%; min-height: 50px;
+    border-radius: 14px; border: 2px solid var(--line);
+    background: #FFFBF7; color: var(--ink);
+    font-family: inherit; font-size: 17px; padding: 10px 14px;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%238A776A' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px; }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  textarea { min-height: 130px; resize: vertical; line-height: 1.6; }
+  .counter { text-align: right; font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
+
+  /* 기분 카드 */
+  .moods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mood {
+    border: 2px solid var(--line); border-radius: 18px;
+    background: var(--m-bg, #FFFBF7);
+    padding: 14px 6px 12px; cursor: pointer;
+    font-family: inherit; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: transform .12s, border-color .15s, box-shadow .15s;
+  }
+  .mood .emo { font-size: 42px; line-height: 1.1; transition: transform .2s; }
+  .mood .name { font-family: "Jua", sans-serif; font-size: 18px; }
+  .mood .desc { font-size: 13px; color: var(--ink-soft); }
+  .mood:hover .emo { transform: scale(1.08) rotate(-4deg); }
+  .mood:active { transform: scale(0.97); }
+  .mood[aria-checked="true"] { border-color: var(--m-c, var(--accent)); box-shadow: 0 0 0 4px var(--m-ring, var(--accent-soft)); }
+  .mood[aria-checked="true"] .emo { transform: scale(1.15); }
+
+  .chip:focus-visible, .mood:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .err-msg { color: var(--err); font-size: 14px; margin-top: 6px; display: none; }
+  .invalid .err-msg { display: block; }
+
+  .btn {
+    width: 100%; min-height: 60px; border: none; border-radius: 18px;
+    background: linear-gradient(135deg, #F7A072, var(--accent));
+    color: #fff; font-family: "Jua", sans-serif; font-size: 21px;
+    cursor: pointer; box-shadow: 0 8px 20px rgba(242, 137, 91, 0.35);
+    transition: transform .1s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.04); }
+  .btn:active { transform: translateY(2px); }
+  .btn:disabled { filter: grayscale(0.4) opacity(0.7); cursor: wait; }
+  .btn.ghost { background: #fff; color: var(--accent-dark); border: 2px solid var(--accent-soft); box-shadow: none; }
+
+  .notice { text-align: center; font-size: 14px; color: var(--ink-soft); margin-top: 12px; }
+
+  /* 완료 화면 */
+  .done { text-align: center; padding: 36px 22px; display: none; }
+  .done .big { font-size: 72px; animation: pop .5s ease-out; }
+  @keyframes pop { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+  .done h2 { justify-content: center; font-size: 26px; }
+  .done p { color: var(--ink-soft); margin: 6px 0 22px; }
+  .done .msg { background: var(--accent-soft); color: var(--ink); border-radius: 16px; padding: 14px 16px; margin: 0 0 22px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 200px);
+    visibility: hidden;
+    background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 14px;
+    font-size: 15px; transition: transform .3s, visibility .3s; z-index: 10; max-width: 90vw; text-align: center;
+  }
+  .toast.show { transform: translate(-50%, 0); visibility: visible; }
+
+  footer { text-align: center; font-size: 13px; color: var(--ink-soft); margin-top: 20px; }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 27px; }
+    .moods { grid-template-columns: repeat(2, 1fr); }
+    .two { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="sun" aria-hidden="true">🌤️</div>
+    <h1>오늘 마음은 어때요?</h1>
+    <p class="sub">지금 느끼는 기분을 선생님께 살짝 들려주세요.<br />정답은 없어요. 있는 그대로 괜찮아요 🌱</p>
+    <span class="today" id="today"></span>
+  </header>
+
+  <form id="form" novalidate>
+    <section class="card">
+      <h2><span class="step">1</span> 나는 누구일까요?</h2>
+
+      <div class="row" id="row-grade">
+        <p class="label">학년</p>
+        <div class="chips" role="group" aria-label="학년 선택" data-field="grade">
+          <button type="button" class="chip" data-value="1" aria-pressed="false">1학년</button>
+          <button type="button" class="chip" data-value="2" aria-pressed="false">2학년</button>
+          <button type="button" class="chip" data-value="3" aria-pressed="false">3학년</button>
+        </div>
+        <p class="err-msg">학년을 골라 주세요.</p>
+      </div>
+
+      <div class="row" id="row-class">
+        <p class="label">반</p>
+        <div class="chips" role="group" aria-label="반 선택" data-field="class"></div>
+        <p class="err-msg">반을 골라 주세요.</p>
+      </div>
+
+      <div class="two">
+        <div class="row" id="row-number">
+          <label class="label" for="number">번호</label>
+          <select id="number" name="number">
+            <option value="">번호 선택</option>
+          </select>
+          <p class="err-msg">번호를 골라 주세요.</p>
+        </div>
+        <div class="row" id="row-name">
+          <label class="label" for="name">이름</label>
+          <input type="text" id="name" name="name" maxlength="20" autocomplete="off" placeholder="이름을 적어 주세요" />
+          <p class="err-msg">이름을 적어 주세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="row-mood">
+      <h2><span class="step">2</span> 오늘의 기분을 골라요</h2>
+      <div class="moods" role="radiogroup" aria-label="오늘의 기분" id="moods"></div>
+      <p class="err-msg">기분을 하나 골라 주세요.</p>
+    </section>
+
+    <section class="card" id="row-reason">
+      <h2><span class="step">3</span> 왜 그런 기분이 들었나요?</h2>
+      <textarea id="reason" name="reason" maxlength="500" placeholder="예) 아침에 친구가 먼저 인사해 줘서 기분이 좋았어요."></textarea>
+      <div class="counter"><span id="count">0</span> / 500</div>
+      <p class="err-msg">이유를 한 줄이라도 적어 주세요.</p>
+    </section>
+
+    <button type="submit" class="btn" id="submit">선생님께 마음 보내기 💌</button>
+    <p class="notice">보낸 내용은 담임 선생님만 볼 수 있어요.</p>
+  </form>
+
+  <section class="card done" id="done" aria-live="polite">
+    <div class="big" id="done-emo">💌</div>
+    <h2>마음이 잘 전해졌어요!</h2>
+    <p id="done-who"></p>
+    <div class="msg" id="done-msg"></div>
+    <button type="button" class="btn ghost" id="again">처음으로 돌아가기</button>
+  </section>
+
+  <footer>마음챙김 · 오늘의 기분</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  // ★ Apps Script 웹앱 URL을 여기에 붙여 넣으세요 (…/exec 로 끝나는 주소)
+  const SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+  const MOODS = [
+    { key: "행복해요", emo: "😊", desc: "기분 좋은 하루", bg: "#FFF7D6", c: "#F2B705", ring: "#FFEBA3",
+      reply: "좋은 기분을 나눠 줘서 고마워요. 오늘 하루도 반짝반짝 빛나길! ✨" },
+    { key: "신나요",   emo: "🤩", desc: "두근두근 설레요", bg: "#FFE9E3", c: "#F2785B", ring: "#FFD3C6",
+      reply: "신나는 에너지가 느껴져요! 그 마음 오래오래 간직해요 🎉" },
+    { key: "편안해요", emo: "😌", desc: "마음이 차분해요", bg: "#E8F5EA", c: "#6BB38A", ring: "#CDE9D5",
+      reply: "차분하고 편안한 마음, 참 소중해요. 천천히 하루를 즐겨요 🍃" },
+    { key: "피곤해요", emo: "😴", desc: "졸리고 지쳐요",   bg: "#EEF0FA", c: "#8A93C9", ring: "#D9DDF2",
+      reply: "많이 지쳤구나. 쉬는 시간에 물 한 잔 마시고 잠깐 눈을 감아 봐요 💤" },
+    { key: "속상해요", emo: "😢", desc: "슬프거나 서운해요", bg: "#E6F1FB", c: "#5B9BD5", ring: "#CBE2F6",
+      reply: "말해 줘서 정말 고마워요. 선생님이 곁에 있어요. 언제든 이야기하러 와요 🤍" },
+    { key: "불안해요", emo: "😟", desc: "걱정이 있어요",   bg: "#F3EAF8", c: "#A57BC4", ring: "#E4D3F0",
+      reply: "걱정되는 마음을 꺼내 준 용기, 대단해요. 혼자 고민하지 않아도 괜찮아요 🫶" },
+  ];
+
+  const state = { grade: "", class: "", mood: "" };
+  const $ = (s) => document.querySelector(s);
+
+  // 오늘 날짜
+  const now = new Date();
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  $("#today").textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+
+  // 반 1~7
+  const classBox = document.querySelector('[data-field="class"]');
+  for (let i = 1; i <= 7; i++) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.value = i;
+    b.setAttribute("aria-pressed", "false"); b.textContent = `${i}반`;
+    classBox.appendChild(b);
+  }
+
+  // 번호 1~32
+  const numSel = $("#number");
+  for (let i = 1; i <= 32; i++) {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = `${i}번`;
+    numSel.appendChild(o);
+  }
+
+  // 기분 카드
+  const moodBox = $("#moods");
+  MOODS.forEach((m, idx) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mood";
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false");
+    b.tabIndex = idx === 0 ? 0 : -1;
+    b.dataset.value = m.key;
+    b.style.setProperty("--m-bg", m.bg);
+    b.style.setProperty("--m-c", m.c);
+    b.style.setProperty("--m-ring", m.ring);
+    b.innerHTML = `<span class="emo" aria-hidden="true">${m.emo}</span><span class="name">${m.key}</span><span class="desc">${m.desc}</span>`;
+    moodBox.appendChild(b);
+  });
+
+  // 칩(학년/반) 선택
+  document.querySelectorAll(".chips").forEach((group) => {
+    group.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      group.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", "true");
+      state[group.dataset.field] = btn.dataset.value;
+      group.closest(".row").classList.remove("invalid");
+    });
+  });
+
+  // 기분 선택 (클릭 + 방향키)
+  function selectMood(btn) {
+    moodBox.querySelectorAll(".mood").forEach((m) => { m.setAttribute("aria-checked", "false"); m.tabIndex = -1; });
+    btn.setAttribute("aria-checked", "true"); btn.tabIndex = 0; btn.focus();
+    state.mood = btn.dataset.value;
+    $("#row-mood").classList.remove("invalid");
+  }
+  moodBox.addEventListener("click", (e) => { const b = e.target.closest(".mood"); if (b) selectMood(b); });
+  moodBox.addEventListener("keydown", (e) => {
+    const list = [...moodBox.querySelectorAll(".mood")];
+    const i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (step) { e.preventDefault(); selectMood(list[(i + step + list.length) % list.length]); }
+  });
+
+  // 글자 수
+  const reason = $("#reason");
+  reason.addEventListener("input", () => { $("#count").textContent = reason.value.length; $("#row-reason").classList.remove("invalid"); });
+  $("#name").addEventListener("input", () => $("#row-name").classList.remove("invalid"));
+  numSel.addEventListener("change", () => $("#row-number").classList.remove("invalid"));
+
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  function validate() {
+    const checks = [
+      ["#row-grade", !!state.grade],
+      ["#row-class", !!state.class],
+      ["#row-number", !!numSel.value],
+      ["#row-name", $("#name").value.trim().length > 0],
+      ["#row-mood", !!state.mood],
+      ["#row-reason", reason.value.trim().length > 0],
+    ];
+    let first = null;
+    checks.forEach(([sel, ok]) => {
+      $(sel).classList.toggle("invalid", !ok);
+      if (!ok && !first) first = $(sel);
+    });
+    if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    return !first;
+  }
+
+  $("#form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!validate()) { toast("빠진 곳이 있어요. 빨간 글씨를 확인해 주세요 🙂"); return; }
+
+    const data = {
+      grade: state.grade,
+      class: state.class,
+      number: numSel.value,
+      name: $("#name").value.trim(),
+      mood: state.mood,
+      reason: reason.value.trim(),
+      clientTime: new Date().toISOString(),
+    };
+
+    const btn = $("#submit");
+    btn.disabled = true; btn.textContent = "마음을 보내는 중… 💫";
+
+    try {
+      if (!SCRIPT_URL || SCRIPT_URL.startsWith("PASTE_")) {
+        throw new Error("NO_URL");
+      }
+      // Apps Script는 CORS 응답을 주지 않으므로 no-cors 로 전송합니다.
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: new URLSearchParams(data),
+      });
+      showDone(data);
+    } catch (err) {
+      if (err.message === "NO_URL") {
+        toast("아직 선생님 시트가 연결되지 않았어요. 선생님께 알려 주세요!");
+      } else {
+        toast("전송에 실패했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+      }
+    } finally {
+      btn.disabled = false; btn.textContent = "선생님께 마음 보내기 💌";
+    }
+  });
+
+  function showDone(d) {
+    const m = MOODS.find((x) => x.key === d.mood);
+    $("#done-emo").textContent = m ? m.emo : "💌";
+    $("#done-who").textContent = `${d.grade}학년 ${d.class}반 ${d.number}번 ${d.name} 학생, 오늘의 기분은 '${d.mood}'`;
+    $("#done-msg").textContent = m ? m.reply : "";
+    $("#form").style.display = "none";
+    $("#done").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  $("#again").addEventListener("click", () => {
+    // 다른 학생이 같은 기기를 쓸 수 있도록 모두 초기화
+    $("#form").reset();
+    state.grade = state.class = state.mood = "";
+    document.querySelectorAll('.chip, .mood').forEach((b) => {
+      b.setAttribute(b.classList.contains("mood") ? "aria-checked" : "aria-pressed", "false");
+    });
+    $("#count").textContent = "0";
+    document.querySelectorAll(".invalid").forEach((r) => r.classList.remove("invalid"));
+    $("#done").style.display = "none";
+    $("#form").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+</script>
+</body>
+</html>
