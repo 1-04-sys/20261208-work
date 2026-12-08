@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>상담 신청 · 마음 쉼터</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<!--
+  ▶ 설정: Apps Script를 웹 앱으로 배포한 뒤 받은 주소(…/exec)를
+    아래 SCRIPT_URL 에 붙여 넣으세요. (Apps-2/README.md 참고)
+-->
+<style>
+  :root{
+    --bg:#FBF5EC; --card:#FFFDF9; --ink:#4A3B32; --soft:#8A7768;
+    --accent:#E07A5F; --accent-dark:#C9644A; --peach:#F9E1D3;
+    --sage:#DCE8D5; --line:#EADFD2; --err:#C0392B;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:"Pretendard",system-ui,sans-serif; font-size:16px; line-height:1.55;
+    background:
+      radial-gradient(circle at 12% 8%, #FCE3D4 0, transparent 38%),
+      radial-gradient(circle at 92% 90%, #E7EFDD 0, transparent 40%),
+      var(--bg);
+  }
+  .wrap{max-width:620px; margin:0 auto; padding:36px 18px 60px}
+  header{text-align:center; margin-bottom:22px}
+  .badge{display:inline-block; font-size:40px; width:76px; height:76px; line-height:76px;
+    border-radius:50%; background:var(--peach); box-shadow:0 6px 18px rgba(224,122,95,.18)}
+  h1{font-family:"Gowun Dodum",sans-serif; font-size:30px; margin:14px 0 6px; letter-spacing:-.5px}
+  header p{margin:0; color:var(--soft)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:22px;
+    padding:26px 22px; box-shadow:0 10px 30px rgba(120,80,50,.08)}
+  .section{margin-bottom:24px}
+  .section:last-of-type{margin-bottom:8px}
+  .label{display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px}
+  .label .num{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%;
+    background:var(--accent); color:#fff; font-size:13px}
+  .row{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+  .field small{display:block; color:var(--soft); font-size:13px; margin:0 0 4px 4px}
+  select,input[type=text],input[type=date],textarea{
+    width:100%; font:inherit; color:var(--ink); background:#fff;
+    border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; outline:none;
+    transition:border-color .15s, box-shadow .15s; appearance:none;
+  }
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%; background-size:5px 5px; background-repeat:no-repeat; padding-right:32px}
+  select:focus,input:focus,textarea:focus{border-color:var(--accent); box-shadow:0 0 0 4px rgba(224,122,95,.15)}
+  textarea{min-height:140px; resize:vertical}
+  .counter{text-align:right; font-size:13px; color:var(--soft); margin-top:4px}
+  .periods{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
+  .periods input{position:absolute; opacity:0; pointer-events:none}
+  .periods label{display:block; text-align:center; padding:12px 0; border-radius:14px; cursor:pointer;
+    background:#fff; border:1.5px solid var(--line); font-weight:600; transition:all .15s; user-select:none}
+  .periods label:hover{border-color:var(--accent); background:#FFF6F1}
+  .periods input:checked + label{background:var(--accent); border-color:var(--accent); color:#fff;
+    box-shadow:0 4px 12px rgba(224,122,95,.35)}
+  .periods input:focus-visible + label{box-shadow:0 0 0 4px rgba(224,122,95,.25)}
+  .hint{font-size:13px; color:var(--soft); margin:6px 0 0 4px}
+  .error{color:var(--err); font-size:14px; margin:6px 0 0 4px; display:none}
+  .invalid .error{display:block}
+  .invalid select,.invalid input,.invalid textarea,.invalid .periods label{border-color:#E8A99B}
+  button{font:inherit; cursor:pointer; border:0}
+  .submit{width:100%; margin-top:18px; padding:16px; border-radius:16px; font-size:18px; font-weight:700;
+    color:#fff; background:var(--accent); box-shadow:0 8px 20px rgba(224,122,95,.3); transition:background .15s, transform .1s}
+  .submit:hover{background:var(--accent-dark)}
+  .submit:active{transform:translateY(1px)}
+  .submit:disabled{background:#D9B8AC; box-shadow:none; cursor:wait}
+  .note{margin-top:16px; text-align:center; font-size:13px; color:var(--soft)}
+  .done{display:none; text-align:center; padding:34px 10px}
+  .done .badge{background:var(--sage); box-shadow:0 6px 18px rgba(120,150,100,.2)}
+  .done h2{font-family:"Gowun Dodum",sans-serif; font-size:26px; margin:16px 0 8px}
+  .summary{display:inline-block; text-align:left; margin:14px 0 22px; padding:14px 18px; background:#FFF8F2;
+    border:1px dashed #EBC9B8; border-radius:14px; color:var(--ink)}
+  .ghost{padding:12px 26px; border-radius:14px; background:var(--peach); color:var(--accent-dark); font-weight:700}
+  .ghost:hover{background:#F6D3C0}
+  @media (max-width:420px){ .periods{grid-template-columns:repeat(3,1fr)} h1{font-size:26px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge" aria-hidden="true">🌷</div>
+    <h1>선생님과 이야기해요</h1>
+    <p>고민이 있다면 편하게 신청해 주세요. 내용은 선생님만 볼 수 있어요.</p>
+  </header>
+
+  <div class="card">
+    <form id="form" novalidate>
+      <div class="section" id="sec-student">
+        <div class="label"><span class="num">1</span>나는 누구인가요?</div>
+        <div class="row">
+          <div class="field"><small>학년</small><select id="grade" required></select></div>
+          <div class="field"><small>반</small><select id="klass" required></select></div>
+          <div class="field"><small>번호</small><select id="number" required></select></div>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <small>이름</small>
+          <input type="text" id="name" maxlength="20" placeholder="이름을 적어 주세요" autocomplete="off" required>
+        </div>
+        <div class="error">학년, 반, 번호, 이름을 모두 입력해 주세요.</div>
+      </div>
+
+      <div class="section" id="sec-date">
+        <div class="label"><span class="num">2</span>언제 만나고 싶나요?</div>
+        <input type="date" id="date" required>
+        <div class="hint">주말은 선택할 수 없어요.</div>
+        <div class="error" id="date-error">상담 희망 날짜를 골라 주세요.</div>
+      </div>
+
+      <div class="section" id="sec-period">
+        <div class="label"><span class="num">3</span>몇 교시가 좋나요?</div>
+        <div class="periods" id="periods"></div>
+        <div class="error">희망 시간을 골라 주세요.</div>
+      </div>
+
+      <div class="section" id="sec-content">
+        <div class="label"><span class="num">4</span>어떤 이야기를 나누고 싶나요?</div>
+        <textarea id="content" maxlength="1000"
+          placeholder="예) 진로 고민이 있어요 / 친구 관계가 힘들어요 / 공부 방법이 궁금해요"></textarea>
+        <div class="counter"><span id="count">0</span> / 1000</div>
+        <div class="error">상담받고 싶은 내용을 적어 주세요.</div>
+      </div>
+
+      <button type="submit" class="submit" id="submit">상담 신청하기</button>
+      <p class="note">신청 후 선생님이 확인하고 따로 연락드릴게요 😊</p>
+    </form>
+
+    <div class="done" id="done">
+      <div class="badge" aria-hidden="true">💌</div>
+      <h2>신청이 전달되었어요</h2>
+      <p style="margin:0;color:var(--soft)">용기 내서 이야기해 줘서 고마워요.</p>
+      <div class="summary" id="summary"></div><br>
+      <button class="ghost" id="again">처음으로</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+  const $ = (id) => document.getElementById(id);
+  function fillSelect(el, max, unit) {
+    el.innerHTML = '<option value="">선택</option>' +
+      Array.from({length:max}, (_, i) => `<option value="${i+1}">${i+1}${unit}</option>`).join('');
+  }
+  fillSelect($('grade'), 3, '학년');
+  fillSelect($('klass'), 7, '반');
+  fillSelect($('number'), 32, '번');
+
+  $('periods').innerHTML = Array.from({length:9}, (_, i) =>
+    `<input type="radio" name="period" id="p${i+1}" value="${i+1}"><label for="p${i+1}">${i+1}교시</label>`
+  ).join('');
+
+  // 오늘 이후만 선택 가능
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = new Date();
+  $('date').min = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  const isWeekend = (v) => { const d = new Date(v + 'T00:00:00').getDay(); return d === 0 || d === 6; };
+  $('date').addEventListener('change', (e) => {
+    if (e.target.value && isWeekend(e.target.value)) {
+      $('date-error').textContent = '주말에는 상담이 어려워요. 평일을 골라 주세요.';
+      $('sec-date').classList.add('invalid');
+      e.target.value = '';
+    } else {
+      $('sec-date').classList.remove('invalid');
+    }
+  });
+
+  $('content').addEventListener('input', (e) => { $('count').textContent = e.target.value.length; });
+  document.querySelectorAll('#form select, #form input, #form textarea').forEach(el =>
+    el.addEventListener('input', () => el.closest('.section').classList.remove('invalid')));
+
+  function validate() {
+    const checks = [
+      ['sec-student', $('grade').value && $('klass').value && $('number').value && $('name').value.trim()],
+      ['sec-date', $('date').value && $('date').value >= $('date').min && !isWeekend($('date').value)],
+      ['sec-period', document.querySelector('input[name=period]:checked')],
+      ['sec-content', $('content').value.trim()],
+    ];
+    if (!checks[1][1]) $('date-error').textContent = '상담 희망 날짜를 골라 주세요.';
+    let first = null;
+    checks.forEach(([id, ok]) => {
+      $(id).classList.toggle('invalid', !ok);
+      if (!ok && !first) first = $(id);
+    });
+    if (first) first.scrollIntoView({behavior:'smooth', block:'center'});
+    return !first;
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+    if (!SCRIPT_URL || SCRIPT_URL.startsWith('PASTE_')) {
+      alert('선생님: index.html 의 SCRIPT_URL 에 Apps Script 웹 앱 주소를 넣어 주세요.');
+      return;
+    }
+    const data = {
+      grade: $('grade').value, class: $('klass').value, number: $('number').value,
+      name: $('name').value.trim(), date: $('date').value,
+      period: document.querySelector('input[name=period]:checked').value,
+      content: $('content').value.trim(),
+    };
+    const btn = $('submit');
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    try {
+      await fetch(SCRIPT_URL, { method:'POST', mode:'no-cors', body:new URLSearchParams(data) });
+      const d = new Date(data.date + 'T00:00:00');
+      const week = '일월화수목금토'[d.getDay()];
+      $('summary').innerHTML =
+        `👤 ${data.grade}학년 ${data.class}반 ${data.number}번 ${escapeHtml(data.name)}<br>` +
+        `📅 ${d.getMonth()+1}월 ${d.getDate()}일 (${week}) ${data.period}교시`;
+      $('form').style.display = 'none';
+      $('done').style.display = 'block';
+      window.scrollTo({top:0, behavior:'smooth'});
+    } catch (err) {
+      alert('전송에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+    } finally {
+      btn.disabled = false; btn.textContent = '상담 신청하기';
+    }
+  });
+
+  $('again').addEventListener('click', () => {
+    $('form').reset(); $('count').textContent = '0';
+    document.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    $('done').style.display = 'none'; $('form').style.display = 'block';
+  });
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+</script>
+</body>
+</html>
